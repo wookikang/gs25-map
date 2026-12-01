@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>GS25 파트별 점포 위치 지도 (카카오맵 연동)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%; height: 100dvh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background-color: #f8fafc;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 카카오맵 커스텀 마커 및 라벨 */
+    .kakao-pin-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transform: translateY(-50%);
+      transition: transform 0.15s ease;
+    }
+    .kakao-pin-wrap:hover {
+      transform: translateY(-56%) scale(1.08);
+      z-index: 999 !important;
+    }
+    .kakao-pin-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+    }
+    .kakao-pin-badge span {
+      transform: rotate(45deg);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 11px;
+      line-height: 1;
+    }
+    .kakao-pin-label {
+      margin-top: 3px;
+      background: rgba(15, 23, 42, 0.88);
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+
+    /* 인포윈도우 커스텀 */
+    .store-card-overlay {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 13px 14px;
+      min-width: 230px;
+      max-width: 270px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.22);
+      border: 1px solid #e2e8f0;
+      position: relative;
+    }
+  </style>
+</head>
+<body class="flex flex-col">
+
+  <!-- =====================================================================
+       ★ 아래 따옴표 안에 카카오 JavaScript 키(32자리)를 넣고 저장하세요 ★
+       예시: const DEFAULT_KAKAO_JS_KEY = "1a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6p";
+  ====================================================================== -->
+  <script>
+    const DEFAULT_KAKAO_JS_KEY = "e72a6f7901b1dc11897abc06501e281d";
+  </script>
+
+  <!-- 상단 헤더 -->
+  <header class="bg-white border-b border-slate-200 px-3 py-2.5 flex items-center justify-between gap-2 shrink-0 z-30 shadow-xs">
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-[#0070C0] text-white font-extrabold flex items-center justify-center text-xs shrink-0 shadow-xs">
+        GS25
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">파트별 점포 위치 지도</h1>
+          <span class="text-[11px] font-bold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full border border-blue-200 shrink-0">108개점</span>
+        </div>
+        <p id="headerStatus" class="text-[11px] text-slate-500 truncate">다음카카오 지도 배경 · 7개 파트 색상 구분</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button onclick="openKeyModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition">
+        🔑 키 설정
+      </button>
+      <button onclick="openShareModal()" class="px-2.5 py-1.5 rounded-lg bg-[#FEE500] hover:bg-[#f5dc00] text-[#191919] font-bold text-xs flex items-center gap-1 shadow-xs transition">
+        <span>💬</span><span>공유</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 모바일 전용 탭 & 파트 필터 -->
+  <div class="md:hidden bg-white border-b border-slate-200 px-3 py-2 shrink-0 z-20 space-y-2">
+    <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+      <button id="tabMapBtn" onclick="switchMobileView('map')" class="py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition">
+        🗺️ 카카오지도 보기
+      </button>
+      <button id="tabListBtn" onclick="switchMobileView('list')" class="py-1.5 rounded-lg text-xs font-bold text-slate-600 transition">
+        📋 점포 목록 (<span id="mobileCountBadge">108</span>)
+      </button>
+    </div>
+    <div id="mobilePartBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+  </div>
+
+  <!-- 메인 작업 영역 -->
+  <main class="flex-1 flex overflow-hidden relative">
+
+    <!-- 좌측 사이드바 (PC 항상 표시 / 모바일 목록 탭일 때 표시) -->
+    <aside id="sidebarPanel" class="hidden md:flex flex-col w-full md:w-[375px] bg-white border-r border-slate-200 shrink-0 z-20 h-full overflow-hidden">
+      <div class="p-3 border-b border-slate-200 space-y-2.5 shrink-0">
+        <div class="relative">
+          <input id="searchInput" type="text" placeholder="점포명 또는 파트명 검색 (예: 개봉가늠점, 김나경)"
+            class="w-full pl-8 pr-7 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white" />
+          <span class="absolute left-2.5 top-2.5 text-slate-400 text-xs">🔍</span>
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 text-sm">✕</button>
+        </div>
+
+        <!-- PC 파트 필터 -->
+        <div id="desktopPartBar" class="flex flex-wrap gap-1.5"></div>
+
+        <!-- 즐겨찾기 진행률 -->
+        <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+          <div class="flex items-center justify-between text-[11px] mb-1">
+            <span class="font-semibold text-slate-700">카카오맵 즐겨찾기 등록 체크</span>
+            <div class="flex items-center gap-2">
+              <span id="progressText" class="font-bold text-blue-600">0 / 108 (0%)</span>
+              <button onclick="resetChecked()" class="text-slate-400 hover:text-red-500 underline">초기화</button>
+            </div>
+          </div>
+          <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+            <div id="progressBar" class="h-full bg-blue-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] text-slate-500">
+          <span>검색된 점포 <strong id="filteredCount" class="text-slate-800">108</strong>개</span>
+          <span id="geocodeProgressText" class="text-blue-600 font-semibold"></span>
+        </div>
+      </div>
+
+      <!-- 점포 리스트 -->
+      <div id="storeList" class="flex-1 overflow-y-auto divide-y divide-slate-100"></div>
+    </aside>
+
+    <!-- 우측 지도 영역 -->
+    <section id="mapPanel" class="flex-1 relative h-full w-full bg-slate-100">
+      <div id="kakaoMap" class="w-full h-full"></div>
+
+      <!-- API 키 미입력 시 안내 배너 -->
+      <div id="noKeyOverlay" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-xs z-30 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-[#FEE500] flex items-center justify-center text-lg font-extrabold">🗺️</div>
+            <div>
+              <h2 class="text-base font-bold text-slate-900">다음카카오 지도 API 키 연결</h2>
+              <p class="text-xs text-slate-500">Kakao Developers JavaScript 키(32자리)를 입력하세요</p>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <input id="modalKeyInput" type="text" placeholder="예: 1a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6p"
+              class="w-full px-3 py-2.5 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono" />
+            <p class="text-[11px] text-slate-500 leading-relaxed">
+              • Kakao Developers → [내 애플리케이션] → [앱 키]의 <strong>JavaScript 키</strong>를 붙여넣어 주세요.<br/>
+              • [플랫폼] → [Web]에 현재 주소(<code id="currentOriginText" class="bg-slate-100 px-1 rounded text-slate-700"></code>)가 등록되어 있어야 지도가 표시됩니다.
+            </p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <button onclick="applyInputKey()" class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition">
+              카카오맵 바로 실행하기
+            </button>
+            <button onclick="downloadWithKey()" class="flex-1 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl transition">
+              키 내장 HTML 파일 저장
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 우상단 지도 컨트롤 -->
+      <div class="absolute top-3 right-3 z-20 flex flex-col items-end gap-2">
+        <div class="flex items-center gap-1.5">
+          <button onclick="toggleLabels()" id="labelToggleBtn"
+            class="bg-white/95 backdrop-blur px-2.5 py-1.5 rounded-xl shadow-md border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+            🏷️ 점포명 ON
+          </button>
+          <button onclick="toggleMapType()" id="mapTypeBtn"
+            class="bg-white/95 backdrop-blur px-2.5 py-1.5 rounded-xl shadow-md border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+            🛰️ 스카이뷰
+          </button>
+          <button onclick="fitAllMarkers()"
+            class="bg-white/95 backdrop-blur px-2.5 py-1.5 rounded-xl shadow-md border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+            ⛶ 전체보기
+          </button>
+        </div>
+
+        <!-- 파트별 범례 박스 -->
+        <div class="bg-white/95 backdrop-blur rounded-2xl shadow-lg border border-slate-200 p-2.5 max-w-[235px]">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-bold text-slate-800">파트별 색상 (7개 파트)</span>
+            <button onclick="toggleLegend()" id="legendToggleText" class="text-[10px] text-blue-600 font-semibold">접기</button>
+          </div>
+          <div id="legendGrid" class="grid grid-cols-2 gap-x-2.5 gap-y-1 text-[11px]"></div>
+        </div>
+      </div>
+
+      <!-- 하단 선택 점포 카드 (모바일/PC 공통) -->
+      <div id="bottomSelectedCard" class="hidden absolute bottom-4 left-3 right-3 md:left-auto md:right-4 md:w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3.5 z-20">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span id="cardPartBadge" class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full text-white mb-1"></span>
+            <h3 id="cardStoreName" class="text-sm font-extrabold text-slate-900"></h3>
+            <p id="cardAddress" class="text-[11px] text-slate-500 mt-0.5"></p>
+          </div>
+          <button onclick="closeBottomCard()" class="text-slate-400 hover:text-slate-600 text-sm p-1">✕</button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 mt-3">
+          <a id="cardKakaoLink" href="#" target="_blank" rel="noopener"
+            class="col-span-2 py-2 rounded-xl bg-[#FEE500] hover:bg-[#f5dc00] text-[#191919] font-bold text-xs flex items-center justify-center gap-1 shadow-xs">
+            <span>📍</span><span>카카오맵 앱 열기</span>
+          </a>
+          <button id="cardCopyBtn" onclick="copySelectedStore()"
+            class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs">
+            복사
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 팀원 공유 모달 -->
+  <div id="shareModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-slate-200 space-y-4 max-h-[90dvh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">💬 팀원들에게 공유하기</h2>
+        <button onclick="closeShareModal()" class="text-slate-400 hover:text-slate-600 text-lg">✕</button>
+      </div>
+      <div class="space-y-2">
+        <label class="text-xs font-bold text-slate-700">공유할 대상 선택</label>
+        <select id="sharePartSelect" onchange="updateSharePreview()" class="w-full p-2.5 text-xs border border-slate-300 rounded-xl bg-slate-50 font-semibold">
+          <option value="ALL">전체 7개 파트 (총 108개 점포)</option>
+          <option value="김나경">김나경 파트 (15개 점포)</option>
+          <option value="박호민">박호민 파트 (15개 점포)</option>
+          <option value="이강일">이강일 파트 (15개 점포)</option>
+          <option value="임동일">임동일 파트 (16개 점포)</option>
+          <option value="임정환">임정환 파트 (16개 점포)</option>
+          <option value="전혜진">전혜진 파트 (16개 점포)</option>
+          <option value="황세민">황세민 파트 (15개 점포)</option>
+        </select>
+      </div>
+      <textarea id="shareTextArea" rows="9" readonly
+        class="w-full p-3 text-xs bg-slate-50 border border-slate-200 rounded-xl font-mono text-slate-700 focus:outline-none resize-none"></textarea>
+      <div class="flex gap-2">
+        <button onclick="copyShareText()" class="flex-1 py-2.5 bg-[#FEE500] hover:bg-[#f5dc00] text-[#191919] font-extrabold text-xs rounded-xl shadow-xs">
+          📋 카톡방 전달용 텍스트 복사
+        </button>
+        <button onclick="copyPageUrl()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl">
+          🔗 웹주소 복사
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl z-50 whitespace-nowrap"></div>
+
+  <script>
+    // 1. 파트별 색상 정의 (7개 파트)
+    const PART_COLORS = {
+      "김나경": { hex: "#EF4444", short: "김" },
+      "박호민": { hex: "#F97316", short: "박" },
+      "이강일": { hex: "#EAB308", short: "이" },
+      "임동일": { hex: "#10B981", short: "임동" },
+      "임정환": { hex: "#0EA5E9", short: "임정" },
+      "전혜진": { hex: "#6366F1", short: "전" },
+      "황세민": { hex: "#A855F7", short: "황" }
+    };
+
+    // 2. 원본 엑셀 데이터 108개 점포 (오타 검수 완료)
+    const RAW_STORES = [
+      {"파트명": "김나경", "점포명": "GS25개봉가늠점"},
+      {"파트명": "김나경", "점포명": "GS25개봉메트로점"},
+      {"파트명": "김나경", "점포명": "GS25개봉중앙점"},
+      {"파트명": "김나경", "점포명": "GS25고척공원점"},
+      {"파트명": "김나경", "점포명": "GS25고척으뜸점"},
+      {"파트명": "김나경", "점포명": "GS25고척중앙점"},
+      {"파트명": "김나경", "점포명": "GS25구로개봉점"},
+      {"파트명": "김나경", "점포명": "GS25구로사거리점"},
+      {"파트명": "김나경", "점포명": "GS25고척마을마당점"},
+      {"파트명": "김나경", "점포명": "GS25오류행운점"},
+      {"파트명": "김나경", "점포명": "GS25신도림점"},
+      {"파트명": "김나경", "점포명": "GS25포스빌점"},
+      {"파트명": "김나경", "점포명": "GS25개봉으뜸점"},
+      {"파트명": "김나경", "점포명": "GS25고척대흥점"},
+      {"파트명": "김나경", "점포명": "GS25구로한일점"},
+      {"파트명": "박호민", "점포명": "GS25구로아트점"},
+      {"파트명": "박호민", "점포명": "GS25남구로가온점"},
+      {"파트명": "박호민", "점포명": "GS25남구로점"},
+      {"파트명": "박호민", "점포명": "GS25남구로포인트점"},
+      {"파트명": "박호민", "점포명": "GS25구로지타워몰점"},
+      {"파트명": "박호민", "점포명": "GS25가리봉사랑점"},
+      {"파트명": "박호민", "점포명": "GS25구로계영점"},
+      {"파트명": "박호민", "점포명": "GS25구로동양점"},
+      {"파트명": "박호민", "점포명": "GS25구로래미안점"},
+      {"파트명": "박호민", "점포명": "GS25구로문성점"},
+      {"파트명": "박호민", "점포명": "GS25구로타워점"},
+      {"파트명": "박호민", "점포명": "GS25구로하이앤드점"},
+      {"파트명": "박호민", "점포명": "GS25뉴구로가온점"},
+      {"파트명": "박호민", "점포명": "GS25구로럭키점"},
+      {"파트명": "박호민", "점포명": "GS25구로혁신점"},
+      {"파트명": "이강일", "점포명": "GS25개봉성심점"},
+      {"파트명": "이강일", "점포명": "GS25개봉한마을점"},
+      {"파트명": "이강일", "점포명": "GS25구로경인점"},
+      {"파트명": "이강일", "점포명": "GS25골든타워점"},
+      {"파트명": "이강일", "점포명": "GS25구로우신점"},
+      {"파트명": "이강일", "점포명": "GS25구로코업점"},
+      {"파트명": "이강일", "점포명": "GS25궁동본점"},
+      {"파트명": "이강일", "점포명": "GS25궁동상지점"},
+      {"파트명": "이강일", "점포명": "GS25궁동중앙점"},
+      {"파트명": "이강일", "점포명": "GS25오류동도점"},
+      {"파트명": "이강일", "점포명": "GS25오류소담점"},
+      {"파트명": "이강일", "점포명": "GS25오류시장1호점"},
+      {"파트명": "이강일", "점포명": "GS25오류팰리스점"},
+      {"파트명": "이강일", "점포명": "GS25금천우림점"},
+      {"파트명": "이강일", "점포명": "GS25뉴고척한솔점"},
+      {"파트명": "임동일", "점포명": "GS25구로행운점"},
+      {"파트명": "임동일", "점포명": "GS25가산V1점"},
+      {"파트명": "임동일", "점포명": "GS25구로가리봉점"},
+      {"파트명": "임동일", "점포명": "GS25구로거성점"},
+      {"파트명": "임동일", "점포명": "GS25가리봉역점"},
+      {"파트명": "임동일", "점포명": "GS25금천패션점"},
+      {"파트명": "임동일", "점포명": "GS25가산KM타워점"},
+      {"파트명": "임동일", "점포명": "GS25가산KS점"},
+      {"파트명": "임동일", "점포명": "GS25가산LG센터점"},
+      {"파트명": "임동일", "점포명": "GS25가산SKV1점"},
+      {"파트명": "임동일", "점포명": "GS25가산미소점"},
+      {"파트명": "임동일", "점포명": "GS25가산스타점"},
+      {"파트명": "임동일", "점포명": "GS25가산엘리시아점"},
+      {"파트명": "임동일", "점포명": "GS25가산포스트6차점"},
+      {"파트명": "임동일", "점포명": "GS25뉴가산세진점"},
+      {"파트명": "임동일", "점포명": "GS25뉴금천갑을점"},
+      {"파트명": "임정환", "점포명": "GS25가산디폴리스점"},
+      {"파트명": "임정환", "점포명": "GS25가산에이스점"},
+      {"파트명": "임정환", "점포명": "GS25고척사랑점"},
+      {"파트명": "임정환", "점포명": "GS25고척센츄리점"},
+      {"파트명": "임정환", "점포명": "GS25구로유앤아이점"},
+      {"파트명": "임정환", "점포명": "GS25구로제일점"},
+      {"파트명": "임정환", "점포명": "GS25구로허브점"},
+      {"파트명": "임정환", "점포명": "GS25구일우성점"},
+      {"파트명": "임정환", "점포명": "GS25구로NC점"},
+      {"파트명": "임정환", "점포명": "GS25더뉴벽산밸리점"},
+      {"파트명": "임정환", "점포명": "GS25고척점"},
+      {"파트명": "임정환", "점포명": "GS25고척제일점"},
+      {"파트명": "임정환", "점포명": "GS25구로신화점"},
+      {"파트명": "임정환", "점포명": "GS25금천타운점"},
+      {"파트명": "임정환", "점포명": "GS25가산하이엔드점"},
+      {"파트명": "임정환", "점포명": "GS25더뉴가산본점"},
+      {"파트명": "전혜진", "점포명": "GS25구로아울렛점"},
+      {"파트명": "전혜진", "점포명": "GS25구로중앙로점"},
+      {"파트명": "전혜진", "점포명": "GS25구로W타워점"},
+      {"파트명": "전혜진", "점포명": "GS25구로중앙유통점"},
+      {"파트명": "전혜진", "점포명": "GS25구로벚꽃점"},
+      {"파트명": "전혜진", "점포명": "GS25구로미래점"},
+      {"파트명": "전혜진", "점포명": "GS25구로미주점"},
+      {"파트명": "전혜진", "점포명": "GS25구로사랑점"},
+      {"파트명": "전혜진", "점포명": "GS25구로새싹점"},
+      {"파트명": "전혜진", "점포명": "GS25구로영흥점"},
+      {"파트명": "전혜진", "점포명": "GS25구로이편한점"},
+      {"파트명": "전혜진", "점포명": "GS25구로화원점"},
+      {"파트명": "전혜진", "점포명": "GS25신구로자이점"},
+      {"파트명": "전혜진", "점포명": "GS25신도림비즈점"},
+      {"파트명": "전혜진", "점포명": "GS25신도림콜카빌점"},
+      {"파트명": "전혜진", "점포명": "GS25테크노마트점"},
+      {"파트명": "황세민", "점포명": "GS25대륭포스트타워8점"},
+      {"파트명": "황세민", "점포명": "GS25대림우성점"},
+      {"파트명": "황세민", "점포명": "GS25구로메트로점"},
+      {"파트명": "황세민", "점포명": "GS25구로미소점"},
+      {"파트명": "황세민", "점포명": "GS25구로대림점"},
+      {"파트명": "황세민", "점포명": "GS25구로디지탈점"},
+      {"파트명": "황세민", "점포명": "GS25구로벤처점"},
+      {"파트명": "황세민", "점포명": "GS25구로빌란트점"},
+      {"파트명": "황세민", "점포명": "GS25구로삼성점"},
+      {"파트명": "황세민", "점포명": "GS25구로싸이언점"},
+      {"파트명": "황세민", "점포명": "GS25구로이앤씨2차점"},
+      {"파트명": "황세민", "점포명": "GS25구로지벨리몰점"},
+      {"파트명": "황세민", "점포명": "GS25구로진성점"},
+      {"파트명": "황세민", "점포명": "GS25대륭포스트점"},
+      {"파트명": "황세민", "점포명": "GS25드림타워2점"}
+    ];
+
+    // 상태 변수
+    let stores = RAW_STORES.map((item, idx) => ({
+      id: idx,
+      part: item["파트명"],
+      name: item["점포명"],
+      lat: null,
+      lng: null,
+      address: "카카오맵 위치 검색 대기중...",
+      placeUrl: `https://map.kakao.com/link/search/${encodeURIComponent(item["점포명"])}`,
+      overlay: null
+    }));
+
+    let selectedPart = "ALL";
+    let searchQuery = "";
+    let showLabels = true;
+    let isSkyview = false;
+    let selectedStore = null;
+    let kakaoMap = null;
+    let checkedSet = new Set(JSON.parse(localStorage.getItem("gs25_checked_stores") || "[]"));
+    let coordCache = JSON.parse(localStorage.getItem("gs25_kakao_coord_cache") || "{}");
+
+    // 초기화
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("currentOriginText").textContent = window.location.origin || "http://localhost";
+      renderPartFilters();
+      renderLegend();
+      renderStoreList();
+      updateProgress();
+
+      document.getElementById("searchInput").addEventListener("input", (e) => {
+        searchQuery = e.target.value.trim();
+        document.getElementById("clearSearchBtn").classList.toggle("hidden", !searchQuery);
+        renderStoreList();
+        updateMapMarkers();
+      });
+
+      const savedKey = (typeof DEFAULT_KAKAO_JS_KEY === "string" && DEFAULT_KAKAO_JS_KEY.trim())
+        || localStorage.getItem("gs25_kakao_js_key")
+        || "";
+
+      if (savedKey) {
+        document.getElementById("modalKeyInput").value = savedKey;
+        loadKakaoSdk(savedKey);
+      } else {
+        document.getElementById("noKeyOverlay").classList.remove("hidden");
+      }
+    });
+
+    // 카카오 SDK 동적 로드
+    function loadKakaoSdk(appKey) {
+      document.getElementById("noKeyOverlay").classList.add("hidden");
+      document.getElementById("headerStatus").textContent = "다음카카오 지도 불러오는 중...";
+
+      const existing = document.getElementById("kakao-sdk-script");
+      if (existing) existing.remove();
+
+      const script = document.createElement("script");
+      script.id = "kakao-sdk-script";
+      script.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(appKey)}&libraries=services&autoload=false`;
+      script.onload = () => {
+        if (window.kakao && window.kakao.maps) {
+          window.kakao.maps.load(() => {
+            initKakaoMap();
+          });
+        }
+      };
+      script.onerror = () => {
+        document.getElementById("noKeyOverlay").classList.remove("hidden");
+        showToast("카카오 SDK 로드 실패: 키 또는 Web 도메인 등록을 확인하세요.");
+      };
+      document.head.appendChild(script);
+    }
+
+    function initKakaoMap() {
+      const container = document.getElementById("kakaoMap");
+      const options = {
+        center: new kakao.maps.LatLng(37.4925, 126.8725), // 구로·가산·개봉 중심
+        level: 6
+      };
+      kakaoMap = new kakao.maps.Map(container, options);
+
+      const zoomControl = new kakao.maps.ZoomControl();
+      kakaoMap.addControl(zoomControl, kakao.maps.ControlPosition.BOTTOMRIGHT);
+
+      document.getElementById("headerStatus").textContent = "다음카카오 지도 연결 완료 · 108개 점포 매핑";
+      geocodeAllStores();
+    }
+
+    // 카카오 Places API로 108개 점포 실제 위치 검색
+    async function geocodeAllStores() {
+      const ps = new kakao.maps.services.Places();
+      let completed = 0;
+      const total = stores.length;
+
+      // 캐시된 좌표 먼저 즉시 반영
+      stores.forEach((st) => {
+        if (coordCache[st.name]) {
+          st.lat = coordCache[st.name].lat;
+          st.lng = coordCache[st.name].lng;
+          st.address = coordCache[st.name].address;
+          if (coordCache[st.name].placeUrl) st.placeUrl = coordCache[st.name].placeUrl;
+          createOrUpdateMarker(st);
+          completed++;
+        }
+      });
+
+      renderStoreList();
+      if (completed > 0) fitAllMarkers();
+
+      // 미캐시 점포 순차 검색
+      for (const st of stores) {
+        if (st.lat && st.lng) continue;
+        document.getElementById("geocodeProgressText").textContent = `위치 매핑 중 (${completed}/${total})`;
+
+        await new Promise((resolve) => {
+          ps.keywordSearch(st.name, (data, status) => {
+            if (status === kakao.maps.services.Status.OK && data.length > 0) {
+              // 서울 구로구/금천구 인근 우선 선택
+              const best = data.find(d => (d.address_name || "").includes("구로구") || (d.address_name || "").includes("금천구")) || data[0];
+              st.lat = parseFloat(best.y);
+              st.lng = parseFloat(best.x);
+              st.address = best.road_address_name || best.address_name || "서울 구로·금천권";
+              if (best.place_url) st.placeUrl = best.place_url;
+
+              coordCache[st.name] = {
+                lat: st.lat,
+                lng: st.lng,
+                address: st.address,
+                placeUrl: st.placeUrl
+              };
+              createOrUpdateMarker(st);
+            } else {
+              // 검색 결과 없을 시 권역 기본 좌표 보정
+              const fallback = getFallbackCoord(st.name);
+              st.lat = fallback.lat;
+              st.lng = fallback.lng;
+              st.address = fallback.area + " (권역 위치)";
+              createOrUpdateMarker(st);
+            }
+            completed++;
+            setTimeout(resolve, 65);
+          }, {
+            location: new kakao.maps.LatLng(37.4925, 126.8725),
+            radius: 10000
+          });
+        });
+      }
+
+      localStorage.setItem("gs25_kakao_coord_cache", JSON.stringify(coordCache));
+      document.getElementById("geocodeProgressText").textContent = "108개 위치 매핑 완료";
+      renderStoreList();
+      fitAllMarkers();
+    }
+
+    function getFallbackCoord(name) {
+      const jitter = () => (Math.random() - 0.5) * 0.004;
+      if (name.includes("가산")) return { lat: 37.4785 + jitter(), lng: 126.8825 + jitter(), area: "금천구 가산동" };
+      if (name.includes("개봉")) return { lat: 37.4945 + jitter(), lng: 126.8585 + jitter(), area: "구로구 개봉동" };
+      if (name.includes("고척")) return { lat: 37.5015 + jitter(), lng: 126.8625 + jitter(), area: "구로구 고척동" };
+      if (name.includes("오류") || name.includes("궁동")) return { lat: 37.4948 + jitter(), lng: 126.8445 + jitter(), area: "구로구 오류·궁동" };
+      if (name.includes("신도림") || name.includes("테크노")) return { lat: 37.5088 + jitter(), lng: 126.8912 + jitter(), area: "구로구 신도림동" };
+      if (name.includes("남구로") || name.includes("가리봉")) return { lat: 37.4860 + jitter(), lng: 126.8875 + jitter(), area: "구로구 가리봉·남구로" };
+      return { lat: 37.4950 + jitter(), lng: 126.8870 + jitter(), area: "구로구 구로동" };
+    }
+
+    function createOrUpdateMarker(st) {
+      if (!kakaoMap || !st.lat || !st.lng) return;
+      if (st.overlay) st.overlay.setMap(null);
+
+      const color = PART_COLORS[st.part]?.hex || "#0070C0";
+      const shortLabel = PART_COLORS[st.part]?.short || st.part[0];
+      const displayName = st.name.replace(/^GS25/, "");
+
+      const wrap = document.createElement("div");
+      wrap.className = "kakao-pin-wrap";
+      wrap.innerHTML = `
+        <div class="kakao-pin-badge" style="background-color:${color};">
+          <span>${shortLabel}</span>
+        </div>
+        <div class="kakao-pin-label ${showLabels ? "" : "hidden"}">${displayName}</div>
+      `;
+      wrap.onclick = (e) => {
+        e.stopPropagation();
+        focusStore(st.id);
+      };
+
+      const overlay = new kakao.maps.CustomOverlay({
+        position: new kakao.maps.LatLng(st.lat, st.lng),
+        content: wrap,
+        yAnchor: 0.5
+      });
+
+      st.overlay = overlay;
+      if (isStoreVisible(st)) {
+        overlay.setMap(kakaoMap);
+      }
+    }
+
+    function isStoreVisible(st) {
+      const matchPart = selectedPart === "ALL" || st.part === selectedPart;
+      const q = searchQuery.toLowerCase();
+      const matchQuery = !q || st.name.toLowerCase().includes(q) || st.part.toLowerCase().includes(q) || st.address.toLowerCase().includes(q);
+      return matchPart && matchQuery;
+    }
+
+    function updateMapMarkers() {
+      if (!kakaoMap) return;
+      stores.forEach((st) => {
+        if (!st.overlay) return;
+        st.overlay.setMap(isStoreVisible(st) ? kakaoMap : null);
+      });
+    }
+
+    function toggleLabels() {
+      showLabels = !showLabels;
+      document.getElementById("labelToggleBtn").textContent = showLabels ? "🏷️ 점포명 ON" : "🏷️ 점포명 OFF";
+      document.querySelectorAll(".kakao-pin-label").forEach((el) => {
+        el.classList.toggle("hidden", !showLabels);
+      });
+    }
+
+    function toggleMapType() {
+      if (!kakaoMap) return;
+      isSkyview = !isSkyview;
+      kakaoMap.setMapTypeId(isSkyview ? kakao.maps.MapTypeId.HYBRID : kakao.maps.MapTypeId.ROADMAP);
+      document.getElementById("mapTypeBtn").textContent = isSkyview ? "🗺️ 일반지도" : "🛰️ 스카이뷰";
+    }
+
+    function fitAllMarkers() {
+      if (!kakaoMap) return;
+      const bounds = new kakao.maps.LatLngBounds();
+      let count = 0;
+      stores.forEach((st) => {
+        if (st.lat && st.lng && isStoreVisible(st)) {
+          bounds.extend(new kakao.maps.LatLng(st.lat, st.lng));
+          count++;
+        }
+      });
+      if (count > 0) kakaoMap.setBounds(bounds);
+    }
+
+    function focusStore(id) {
+      const st = stores.find(s => s.id === id);
+      if (!st) return;
+      selectedStore = st;
+
+      if (window.innerWidth < 768) {
+        switchMobileView("map");
+      }
+
+      if (kakaoMap && st.lat && st.lng) {
+        const moveLatLon = new kakao.maps.LatLng(st.lat, st.lng);
+        kakaoMap.setLevel(3);
+        kakaoMap.panTo(moveLatLon);
+      }
+
+      const color = PART_COLORS[st.part]?.hex || "#0070C0";
+      const badge = document.getElementById("cardPartBadge");
+      badge.style.backgroundColor = color;
+      badge.textContent = `${st.part} 파트`;
+
+      document.getElementById("cardStoreName").textContent = st.name;
+      document.getElementById("cardAddress").textContent = st.address;
+      document.getElementById("cardKakaoLink").href = st.placeUrl;
+      document.getElementById("bottomSelectedCard").classList.remove("hidden");
+    }
+
+    function closeBottomCard() {
+      document.getElementById("bottomSelectedCard").classList.add("hidden");
+    }
+
+    function copySelectedStore() {
+      if (!selectedStore) return;
+      navigator.clipboard.writeText(selectedStore.name);
+      showToast(`'${selectedStore.name}' 복사 완료`);
+    }
+
+    // UI 렌더링 함수
+    function renderPartFilters() {
+      const parts = Object.keys(PART_COLORS);
+      const desktopBar = document.getElementById("desktopPartBar");
+      const mobileBar = document.getElementById("mobilePartBar");
+
+      const makeBtn = (part, label, count, colorHex) => {
+        const active = selectedPart === part;
+        const activeStyle = active
+          ? "background:#0f172a; color:#ffffff; border-color:#0f172a;"
+          : "background:#ffffff; color:#334155; border-color:#e2e8f0;";
+        const dot = colorHex ? `<span style="background:${colorHex}" class="w-2 h-2 rounded-full inline-block"></span>` : "";
+        return `<button onclick="selectPart('${part}')" style="${activeStyle}"
+          class="px-2.5 py-1 rounded-full border text-[11px] font-bold flex items-center gap-1.5 shrink-0 transition">
+          ${dot}<span>${label}</span><span class="opacity-75">${count}</span>
+        </button>`;
+      };
+
+      let html = makeBtn("ALL", "전체", stores.length, null);
+      parts.forEach((p) => {
+        const cnt = stores.filter(s => s.part === p).length;
+        html += makeBtn(p, p, cnt, PART_COLORS[p].hex);
+      });
+
+      desktopBar.innerHTML = html;
+      mobileBar.innerHTML = html;
+    }
+
+    function selectPart(part) {
+      selectedPart = part;
+      renderPartFilters();
+      renderStoreList();
+      updateMapMarkers();
+      fitAllMarkers();
+    }
+
+    function renderLegend() {
+      const grid = document.getElementById("legendGrid");
+      grid.innerHTML = Object.entries(PART_COLORS).map(([part, info]) => {
+        const cnt = stores.filter(s => s.part === part).length;
+        return `<button onclick="selectPart('${part}')" class="flex items-center gap-1.5 text-left hover:bg-slate-100 rounded px-1 py-0.5">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${info.hex}"></span>
+          <span class="font-semibold text-slate-700 truncate">${part}</span>
+          <span class="text-slate-400 text-[10px]">(${cnt})</span>
+        </button>`;
+      }).join("");
+    }
+
+    function toggleLegend() {
+      const grid = document.getElementById("legendGrid");
+      const btn = document.getElementById("legendToggleText");
+      const hidden = grid.classList.toggle("hidden");
+      btn.textContent = hidden ? "펼치기" : "접기";
+    }
+
+    function renderStoreList() {
+      const listEl = document.getElementById("storeList");
+      const filtered = stores.filter(isStoreVisible);
+      document.getElementById("filteredCount").textContent = filtered.length;
+      document.getElementById("mobileCountBadge").textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">검색 조건에 맞는 점포가 없습니다.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((st) => {
+        const color = PART_COLORS[st.part]?.hex || "#0070C0";
+        const isChecked = checkedSet.has(st.name);
+        return `
+          <div class="p-3 hover:bg-slate-50 flex items-center justify-between gap-2 transition ${isChecked ? "bg-blue-50/40" : ""}">
+            <div class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer" onclick="focusStore(${st.id})">
+              <input type="checkbox" ${isChecked ? "checked" : ""} onclick="event.stopPropagation(); toggleCheck('${st.name}')"
+                class="mt-1 w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0" />
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.2 rounded-full text-white" style="background:${color}">
+                    ${st.part}
+                  </span>
+                  <span class="text-[11px] text-slate-400 truncate">${st.address}</span>
+                </div>
+                <div class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5 truncate ${isChecked ? "line-through text-slate-400" : ""}">
+                  ${st.name}
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="copyText('${st.name}')" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-[11px] font-semibold text-slate-600">
+                복사
+              </button>
+              <a href="${st.placeUrl}" target="_blank" rel="noopener"
+                class="px-2.5 py-1.5 rounded-lg bg-[#FEE500] hover:bg-[#f5dc00] text-[#191919] text-[11px] font-bold shadow-2xs">
+                카카오맵
+              </a>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function toggleCheck(storeName) {
+      if (checkedSet.has(storeName)) checkedSet.delete(storeName);
+      else checkedSet.add(storeName);
+      localStorage.setItem("gs25_checked_stores", JSON.stringify([...checkedSet]));
+      updateProgress();
+      renderStoreList();
+    }
+
+    function resetChecked() {
+      checkedSet.clear();
+      localStorage.removeItem("gs25_checked_stores");
+      updateProgress();
+      renderStoreList();
+      showToast("등록 체크가 초기화되었습니다.");
+    }
+
+    function updateProgress() {
+      const done = checkedSet.size;
+      const total = stores.length;
+      const pct = Math.round((done / total) * 100);
+      document.getElementById("progressText").textContent = `${done} / ${total} (${pct}%)`;
+      document.getElementById("progressBar").style.width = `${pct}%`;
+    }
+
+    function clearSearch() {
+      searchQuery = "";
+      document.getElementById("searchInput").value = "";
+      document.getElementById("clearSearchBtn").classList.add("hidden");
+      renderStoreList();
+      updateMapMarkers();
+    }
+
+    function switchMobileView(view) {
+      const mapPanel = document.getElementById("mapPanel");
+      const sidebar = document.getElementById("sidebarPanel");
+      const mapBtn = document.getElementById("tabMapBtn");
+      const listBtn = document.getElementById("tabListBtn");
+
+      if (view === "map") {
+        mapPanel.classList.remove("hidden");
+        sidebar.classList.add("hidden");
+        mapBtn.className = "py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition";
+        listBtn.className = "py-1.5 rounded-lg text-xs font-bold text-slate-600 transition";
+        if (kakaoMap) setTimeout(() => kakaoMap.relayout(), 50);
+      } else {
+        mapPanel.classList.add("hidden");
+        sidebar.classList.remove("hidden");
+        sidebar.classList.add("flex");
+        listBtn.className = "py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-xs transition";
+        mapBtn.className = "py-1.5 rounded-lg text-xs font-bold text-slate-600 transition";
+      }
+    }
+
+    // 키 설정 및 내장 HTML 다운로드
+    function openKeyModal() {
+      document.getElementById("noKeyOverlay").classList.remove("hidden");
+    }
+
+    function applyInputKey() {
+      const key = document.getElementById("modalKeyInput").value.trim();
+      if (!key) {
+        showToast("JavaScript 키를 입력해 주세요.");
+        return;
+      }
+      localStorage.setItem("gs25_kakao_js_key", key);
+      loadKakaoSdk(key);
+    }
+
+    function downloadWithKey() {
+      const key = document.getElementById("modalKeyInput").value.trim();
+      if (!key) {
+        showToast("저장할 JavaScript 키를 먼저 입력해 주세요.");
+        return;
+      }
+      localStorage.setItem("gs25_kakao_js_key", key);
+      let htmlSource = document.documentElement.outerHTML;
+      htmlSource = htmlSource.replace(/const DEFAULT_KAKAO_JS_KEY = ".*?";/, `const DEFAULT_KAKAO_JS_KEY = "${key}";`);
+      const blob = new Blob(["<!DOCTYPE html>\n" + htmlSource], { type: "text/html;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "index.html";
+      a.click();
+      showToast("키가 내장된 index.html 파일이 저장되었습니다.");
+    }
+
+    // 팀원 공유 모달
+    function openShareModal() {
+      document.getElementById("shareModal").classList.remove("hidden");
+      updateSharePreview();
+    }
+
+    function closeShareModal() {
+      document.getElementById("shareModal").classList.add("hidden");
+    }
+
+    function updateSharePreview() {
+      const target = document.getElementById("sharePartSelect").value;
+      const url = window.location.href;
+      let text = `[GS25 파트별 점포 위치 웹지도]\n📍 지도 바로보기: ${url}\n\n`;
+
+      const targetParts = target === "ALL" ? Object.keys(PART_COLORS) : [target];
+      targetParts.forEach((p) => {
+        const list = stores.filter(s => s.part === p).map(s => s.name);
+        text += `■ ${p} 파트 (${list.length}개점)\n${list.join(", ")}\n\n`;
+      });
+
+      document.getElementById("shareTextArea").value = text.trim();
+    }
+
+    function copyShareText() {
+      const txt = document.getElementById("shareTextArea").value;
+      navigator.clipboard.writeText(txt);
+      showToast("카톡방 공유 문구가 복사되었습니다.");
+    }
+
+    function copyPageUrl() {
+      navigator.clipboard.writeText(window.location.href);
+      showToast("웹지도 주소가 복사되었습니다.");
+    }
+
+    function copyText(txt) {
+      navigator.clipboard.writeText(txt);
+      showToast(`'${txt}' 복사 완료`);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2400);
+    }
+  </script>
+</body>
+</html>
