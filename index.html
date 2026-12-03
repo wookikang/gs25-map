@@ -1,8 +1,117 @@
 <!DOCTYPE html>
-<html lang="ko"><head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>GS25 파트별 점포 위치 지도 (정밀보정판)</title>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>GS25 파트별 점포 위치 지도</title>
+
+  <!-- 스마트폰 홈 화면 앱 타일(GS25 로고) 및 전체화면 앱(PWA) 설정 -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="GS25 점포지도" />
+  <meta name="application-name" content="GS25 점포지도" />
+  <meta name="theme-color" content="#006CE6" />
+  <script>
+    (function setupOfficialGs25AppTile() {
+      const size = 512;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+
+      // 1. 깔끔한 화이트 배경 (공식 GS25 로고가 가장 선명하게 돋보이는 타일 바탕)
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, size, size);
+
+      // 2. 은은한 지도 격자 및 하천 라인 (점포 위치 지도 앱 정체성 표현)
+      ctx.strokeStyle = "rgba(0, 184, 222, 0.13)";
+      ctx.lineWidth = 26;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(size * 0.12, -20);
+      ctx.quadraticCurveTo(size * 0.24, size * 0.5, size * 0.13, size + 20);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(-20, size * 0.22);
+      ctx.lineTo(size + 20, size * 0.15);
+      ctx.moveTo(-20, size * 0.80);
+      ctx.lineTo(size + 20, size * 0.86);
+      ctx.moveTo(size * 0.84, -20);
+      ctx.lineTo(size * 0.78, size + 20);
+      ctx.stroke();
+
+      // 3. 상단 "GS" (로열 블루 #006CE6)
+      ctx.fillStyle = "#006CE6";
+      ctx.font = "900 176px 'Arial Black', 'Helvetica Neue', 'Apple SD Gothic Neo', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText("GS", size * 0.5, size * 0.44);
+
+      // 4. 하단 "25" (브라이트 시안 #00B8DE)
+      ctx.fillStyle = "#00B8DE";
+      ctx.font = "900 184px 'Arial Black', 'Helvetica Neue', 'Apple SD Gothic Neo', sans-serif";
+      ctx.fillText("25", size * 0.495, size * 0.77);
+
+      // 숫자 '5' 내부 원형 포인트 디테일
+      const dotX = size * 0.595;
+      const dotY = size * 0.612;
+      ctx.fillStyle = "#00B8DE";
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, 21, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, 11.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 5. 하단 7개 파트 색상 도트 인디케이터
+      const partColors = ["#EF4444", "#F97316", "#EAB308", "#10B981", "#0EA5E9", "#6366F1", "#A855F7"];
+      const gap = 30;
+      const startX = size * 0.5 - (gap * (partColors.length - 1)) / 2;
+      partColors.forEach((col, i) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(startX + i * gap, size * 0.885, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      const pngUrl = canvas.toDataURL("image/png");
+
+      // iOS / Android 홈 화면 아이콘 등록
+      const appleIcon = document.createElement("link");
+      appleIcon.rel = "apple-touch-icon";
+      appleIcon.sizes = "180x180";
+      appleIcon.href = pngUrl;
+      document.head.appendChild(appleIcon);
+
+      const stdIcon = document.createElement("link");
+      stdIcon.rel = "icon";
+      stdIcon.type = "image/png";
+      stdIcon.href = pngUrl;
+      document.head.appendChild(stdIcon);
+
+      // 웹 앱 매니페스트 등록
+      const manifest = {
+        name: "GS25 1-3-3 파트별 점포지도",
+        short_name: "GS25 점포지도",
+        start_url: window.location.href,
+        display: "standalone",
+        background_color: "#FFFFFF",
+        theme_color: "#006CE6",
+        icons: [{ src: pngUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }]
+      };
+      const manifestLink = document.createElement("link");
+      manifestLink.rel = "manifest";
+      manifestLink.href = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifest));
+      document.head.appendChild(manifestLink);
+    })();
+  </script>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -64,7 +173,7 @@
       border: 1px solid rgba(255,255,255,0.25);
     }
   </style>
-<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0px}.bottom-4{bottom:1rem}.bottom-6{bottom:1.5rem}.left-1\/2{left:50%}.left-2\.5{left:0.625rem}.left-3{left:0.75rem}.right-2\.5{right:0.625rem}.right-3{right:0.75rem}.top-2{top:0.5rem}.top-2\.5{top:0.625rem}.top-3{top:0.75rem}.z-20{z-index:20}.z-30{z-index:30}.z-50{z-index:50}.col-span-2{grid-column:span 2 / span 2}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mt-0\.5{margin-top:0.125rem}.mt-3{margin-top:0.75rem}.mt-1{margin-top:0.25rem}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-10{height:2.5rem}.h-8{height:2rem}.h-full{height:100%}.h-2{height:0.5rem}.h-2\.5{height:0.625rem}.h-4{height:1rem}.max-h-\[90dvh\]{max-height:90dvh}.w-10{width:2.5rem}.w-8{width:2rem}.w-full{width:100%}.w-2{width:0.5rem}.w-2\.5{width:0.625rem}.w-4{width:1rem}.min-w-0{min-width:0px}.max-w-\[235px\]{max-width:235px}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.resize-none{resize:none}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-x-2\.5{column-gap:0.625rem}.gap-y-1{row-gap:0.25rem}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.divide-y > :not([hidden]) ~ :not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px * calc(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px * var(--tw-divide-y-reverse))}.divide-slate-100 > :not([hidden]) ~ :not([hidden]){--tw-divide-opacity:1;border-color:rgb(241 245 249 / var(--tw-divide-opacity, 1))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.break-keep{word-break:keep-all}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-r{border-right-width:1px}.border-t{border-top-width:1px}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(191 219 254 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-200\/70{border-color:rgb(226 232 240 / 0.7)}.border-slate-200\/80{border-color:rgb(226 232 240 / 0.8)}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.bg-\[\#0070C0\]{--tw-bg-opacity:1;background-color:rgb(0 112 192 / var(--tw-bg-opacity, 1))}.bg-\[\#FEE500\]{--tw-bg-opacity:1;background-color:rgb(254 229 0 / var(--tw-bg-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-amber-700{--tw-bg-opacity:1;background-color:rgb(180 83 9 / var(--tw-bg-opacity, 1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/60{background-color:rgb(15 23 42 / 0.6)}.bg-slate-900\/95{background-color:rgb(15 23 42 / 0.95)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/95{background-color:rgb(255 255 255 / 0.95)}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.p-1{padding:0.25rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-8{padding:2rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.pb-0\.5{padding-bottom:0.125rem}.pl-8{padding-left:2rem}.pr-7{padding-right:1.75rem}.pt-1{padding-top:0.25rem}.text-left{text-align:left}.text-center{text-align:center}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-semibold{font-weight:600}.leading-relaxed{line-height:1.625}.text-\[\#191919\]{--tw-text-opacity:1;color:rgb(25 25 25 / var(--tw-text-opacity, 1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.opacity-75{opacity:0.75}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.backdrop-blur{--tw-backdrop-blur:blur(8px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.hover\:bg-\[\#f5dc00\]:hover{--tw-bg-opacity:1;background-color:rgb(245 220 0 / var(--tw-bg-opacity, 1))}.hover\:bg-amber-100:hover{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.hover\:bg-amber-800:hover{--tw-bg-opacity:1;background-color:rgb(146 64 14 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-700:hover{--tw-bg-opacity:1;background-color:rgb(29 78 216 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-100:hover{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-900:hover{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:text-red-500:hover{--tw-text-opacity:1;color:rgb(239 68 68 / var(--tw-text-opacity, 1))}.hover\:text-slate-600:hover{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.hover\:text-slate-700:hover{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.hover\:text-slate-800:hover{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.hover\:underline:hover{-webkit-text-decoration-line:underline;text-decoration-line:underline}.focus\:bg-white:focus{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-blue-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(59 130 246 / var(--tw-ring-opacity, 1))}.focus\:ring-emerald-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(16 185 129 / var(--tw-ring-opacity, 1))}@media (min-width: 640px){.sm\:w-56{width:14rem}.sm\:w-auto{width:auto}.sm\:gap-1\.5{gap:0.375rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:left-auto{left:auto}.md\:right-4{right:1rem}.md\:flex{display:flex}.md\:hidden{display:none}.md\:w-\[390px\]{width:390px}}</style><script src="https://t1.kakaocdn.net/mapjsapi/js/main/4.5.31/kakao.js"></script><script src="https://t1.kakaocdn.net/mapjsapi/js/libs/services/1.1.5/services.js"></script></head>
+</head>
 <body class="flex flex-col">
 
   <!-- =====================================================================
@@ -72,779 +181,24 @@
        위치 보정 후 상단 [확정코드 복사]를 누르면 좌표까지 여기에 자동 저장됩니다.
   ====================================================================== -->
   <script id="config-script">
-    const DEFAULT_KAKAO_JS_KEY = "e72a6f7901b1dc11897abc06501e281d";
-    const PREBAKED_COORDS = {
-  "GS25개봉가늠점": {
-    "lat": 37.504199,
-    "lng": 126.846384,
-    "address": "서울 구로구 고척로27길 51",
-    "placeUrl": "http://place.map.kakao.com/12296691",
-    "matched": true
-  },
-  "GS25개봉메트로점": {
-    "lat": 37.493996,
-    "lng": 126.858255,
-    "address": "서울 구로구 남부순환로97길 3",
-    "placeUrl": "https://map.kakao.com/link/map/GS25%EA%B0%9C%EB%B4%89%EB%A9%94%ED%8A%B8%EB%A1%9C%EC%A0%90,37.49399577225,126.858255129585",
-    "matched": true
-  },
-  "GS25개봉중앙점": {
-    "lat": 37.497176,
-    "lng": 126.856747,
-    "address": "서울 구로구 경인로 330",
-    "placeUrl": "http://place.map.kakao.com/10992867",
-    "matched": true
-  },
-  "GS25고척공원점": {
-    "lat": 37.504529,
-    "lng": 126.853999,
-    "address": "서울 구로구 고척로 185",
-    "placeUrl": "https://map.kakao.com/link/map/GS25%EA%B3%A0%EC%B2%99%EA%B3%B5%EC%9B%90%EC%A0%90,37.5045288389685,126.853998854781",
-    "matched": true
-  },
-  "GS25고척으뜸점": {
-    "lat": 37.50582,
-    "lng": 126.858233,
-    "address": "서울 구로구 고척로 228-6",
-    "placeUrl": "http://place.map.kakao.com/202014137",
-    "matched": true
-  },
-  "GS25고척중앙점": {
-    "lat": 37.507194,
-    "lng": 126.847071,
-    "address": "서울 구로구 고척로33길 106",
-    "placeUrl": "http://place.map.kakao.com/948072125",
-    "matched": true
-  },
-  "GS25구로개봉점": {
-    "lat": 37.501984,
-    "lng": 126.845348,
-    "address": "서울 구로구 고척로19길 16",
-    "placeUrl": "http://place.map.kakao.com/20689379",
-    "matched": true
-  },
-  "GS25구로사거리점": {
-    "lat": 37.502005,
-    "lng": 126.858901,
-    "address": "서울 구로구 경서로 55",
-    "placeUrl": "http://place.map.kakao.com/1842578357",
-    "matched": true
-  },
-  "GS25고척마을마당점": {
-    "lat": 37.49973,
-    "lng": 126.844319,
-    "address": "서울 구로구 고척로16길 22-3",
-    "placeUrl": "http://place.map.kakao.com/453857202",
-    "matched": true
-  },
-  "GS25오류행운점": {
-    "lat": 37.497216,
-    "lng": 126.837017,
-    "address": "서울 구로구 경인로15길 80-4",
-    "placeUrl": "http://place.map.kakao.com/25757225",
-    "matched": true
-  },
-  "GS25신도림점": {
-    "lat": 37.503671,
-    "lng": 126.890085,
-    "address": "서울 구로구 공원로6가길 52",
-    "placeUrl": "http://place.map.kakao.com/12296640",
-    "matched": true
-  },
-  "GS25포스빌점": {
-    "lat": 37.505496,
-    "lng": 126.891372,
-    "address": "서울 구로구 새말로 102",
-    "placeUrl": "http://place.map.kakao.com/12296590",
-    "matched": true
-  },
-  "GS25개봉으뜸점": {
-    "lat": 37.495049,
-    "lng": 126.859023,
-    "address": "서울 구로구 경인로40길 41",
-    "placeUrl": "http://place.map.kakao.com/27498296",
-    "matched": true
-  },
-  "GS25고척대흥점": {
-    "lat": 37.504439,
-    "lng": 126.850322,
-    "address": "서울 구로구 고척로37길 29",
-    "placeUrl": "http://place.map.kakao.com/1234029732",
-    "matched": true
-  },
-  "GS25구로한일점": {
-    "lat": 37.508221,
-    "lng": 126.852031,
-    "address": "서울 구로구 중앙로15길 151",
-    "placeUrl": "http://place.map.kakao.com/19042354",
-    "matched": true
-  },
-  "GS25구로아트점": {
-    "lat": 37.487599,
-    "lng": 126.89542,
-    "address": "서울 구로구 디지털로35길 41",
-    "placeUrl": "http://place.map.kakao.com/217458995",
-    "matched": true
-  },
-  "GS25남구로가온점": {
-    "lat": 37.484931,
-    "lng": 126.887779,
-    "address": "서울 구로구 디지털로27길 120",
-    "placeUrl": "http://place.map.kakao.com/668474028",
-    "matched": true
-  },
-  "GS25남구로점": {
-    "lat": 37.487923,
-    "lng": 126.888756,
-    "address": "서울 구로구 도림로 41-1",
-    "placeUrl": "http://place.map.kakao.com/16505175",
-    "matched": true
-  },
-  "GS25남구로포인트점": {
-    "lat": 37.48392,
-    "lng": 126.891457,
-    "address": "서울 구로구 디지털로27길 50",
-    "placeUrl": "http://place.map.kakao.com/830390150",
-    "matched": true
-  },
-  "GS25구로지타워몰점": {
-    "lat": 37.479849,
-    "lng": 126.895321,
-    "address": "서울 구로구 디지털로26길 38",
-    "placeUrl": "http://place.map.kakao.com/1562015059",
-    "matched": true
-  },
-  "GS25가리봉사랑점": {
-    "lat": 37.486581,
-    "lng": 126.883439,
-    "address": "서울 구로구 구로동로7길 57",
-    "placeUrl": "http://place.map.kakao.com/1690427464",
-    "matched": true
-  },
-  "GS25구로계영점": {
-    "lat": 37.488411,
-    "lng": 126.886275,
-    "address": "서울 구로구 구로동로20길 32",
-    "placeUrl": "http://place.map.kakao.com/573114196",
-    "matched": true
-  },
-  "GS25구로동양점": {
-    "lat": 37.481841,
-    "lng": 126.898461,
-    "address": "서울 구로구 시흥대로163길 25",
-    "placeUrl": "http://place.map.kakao.com/12296688",
-    "matched": true
-  },
-  "GS25구로래미안점": {
-    "lat": 37.487553,
-    "lng": 126.890856,
-    "address": "서울 구로구 디지털로31길 90",
-    "placeUrl": "http://place.map.kakao.com/27498286",
-    "matched": true
-  },
-  "GS25구로문성점": {
-    "lat": 37.480525,
-    "lng": 126.897097,
-    "address": "서울 구로구 디지털로32가길 72",
-    "placeUrl": "http://place.map.kakao.com/21325752",
-    "matched": true
-  },
-  "GS25구로타워점": {
-    "lat": 37.483823,
-    "lng": 126.894008,
-    "address": "서울 구로구 디지털로 273",
-    "placeUrl": "http://place.map.kakao.com/17056537",
-    "matched": true
-  },
-  "GS25구로하이앤드점": {
-    "lat": 37.481176,
-    "lng": 126.895514,
-    "address": "서울 구로구 디지털로26길 61",
-    "placeUrl": "http://place.map.kakao.com/12296638",
-    "matched": true
-  },
-  "GS25뉴구로가온점": {
-    "lat": 37.487269,
-    "lng": 126.889574,
-    "address": "서울 구로구 도림로14길 15",
-    "placeUrl": "http://place.map.kakao.com/881322007",
-    "matched": true
-  },
-  "GS25구로럭키점": {
-    "lat": 37.491838,
-    "lng": 126.894739,
-    "address": "서울 구로구 도림로 107",
-    "placeUrl": "http://place.map.kakao.com/996026558",
-    "matched": true
-  },
-  "GS25구로혁신점": {
-    "lat": 37.489648,
-    "lng": 126.891101,
-    "address": "서울 구로구 도림로 69",
-    "placeUrl": "http://place.map.kakao.com/27498293",
-    "matched": true
-  },
-  "GS25개봉성심점": {
-    "lat": 37.493031,
-    "lng": 126.853395,
-    "address": "서울 구로구 개봉로17나길 33",
-    "placeUrl": "http://place.map.kakao.com/10395371",
-    "matched": true
-  },
-  "GS25개봉한마을점": {
-    "lat": 37.494545,
-    "lng": 126.862036,
-    "address": "서울 구로구 경인로 382",
-    "placeUrl": "http://place.map.kakao.com/27498304",
-    "matched": true
-  },
-  "GS25구로경인점": {
-    "lat": 37.49889,
-    "lng": 126.854329,
-    "address": "서울 구로구 경인로35길 38",
-    "placeUrl": "http://place.map.kakao.com/27498259",
-    "matched": true
-  },
-  "GS25골든타워점": {
-    "lat": 37.496506,
-    "lng": 126.845606,
-    "address": "서울 구로구 경인로 224",
-    "placeUrl": "http://place.map.kakao.com/1669399675",
-    "matched": true
-  },
-  "GS25구로우신점": {
-    "lat": 37.494465,
-    "lng": 126.831122,
-    "address": "서울 구로구 오리로 1262",
-    "placeUrl": "http://place.map.kakao.com/1443247168",
-    "matched": true
-  },
-  "GS25구로코업점": {
-    "lat": 37.495787,
-    "lng": 126.844822,
-    "address": "서울 구로구 경인로20가길 19",
-    "placeUrl": "http://place.map.kakao.com/23188454",
-    "matched": true
-  },
-  "GS25궁동본점": {
-    "lat": 37.498426,
-    "lng": 126.829337,
-    "address": "서울 구로구 오리로 1310",
-    "placeUrl": "http://place.map.kakao.com/1106411671",
-    "matched": true
-  },
-  "GS25궁동상지점": {
-    "lat": 37.494147,
-    "lng": 126.833097,
-    "address": "서울 구로구 부일로15길 29",
-    "placeUrl": "http://place.map.kakao.com/25757036",
-    "matched": true
-  },
-  "GS25궁동중앙점": {
-    "lat": 37.496726,
-    "lng": 126.830056,
-    "address": "서울 구로구 부일로11길 85",
-    "placeUrl": "http://place.map.kakao.com/367045760",
-    "matched": true
-  },
-  "GS25오류동도점": {
-    "lat": 37.498233,
-    "lng": 126.847178,
-    "address": "서울 구로구 고척로22길 78",
-    "placeUrl": "http://place.map.kakao.com/853528718",
-    "matched": true
-  },
-  "GS25오류소담점": {
-    "lat": 37.495483,
-    "lng": 126.840399,
-    "address": "서울 구로구 고척로3길 3",
-    "placeUrl": "http://place.map.kakao.com/188188920",
-    "matched": true
-  },
-  "GS25오류시장1호점": {
-    "lat": 37.496875,
-    "lng": 126.84408,
-    "address": "서울 구로구 경인로23길 8",
-    "placeUrl": "http://place.map.kakao.com/1895955473",
-    "matched": true
-  },
-  "GS25오류팰리스점": {
-    "lat": 37.497323,
-    "lng": 126.84721,
-    "address": "서울 구로구 경인로 240",
-    "placeUrl": "http://place.map.kakao.com/12296633",
-    "matched": true
-  },
-  "GS25금천우림점": {
-    "lat": 37.479592,
-    "lng": 126.8826,
-    "address": "서울 금천구 가산디지털1로 168",
-    "placeUrl": "http://place.map.kakao.com/12296583",
-    "matched": true
-  },
-  "GS25뉴고척한솔점": {
-    "lat": 37.502826,
-    "lng": 126.849454,
-    "address": "서울 구로구 고척로 141",
-    "placeUrl": "http://place.map.kakao.com/1235497539",
-    "matched": true
-  },
-  "GS25구로행운점": {
-    "lat": 37.494564,
-    "lng": 126.849948,
-    "address": "서울 구로구 서해안로34가길 11-29",
-    "placeUrl": "http://place.map.kakao.com/1460403684",
-    "matched": true
-  },
-  "GS25가산V1점": {
-    "lat": 37.480963,
-    "lng": 126.880354,
-    "address": "서울 금천구 가산디지털1로 171",
-    "placeUrl": "http://place.map.kakao.com/1612056343",
-    "matched": true
-  },
-  "GS25구로가리봉점": {
-    "lat": 37.48256,
-    "lng": 126.887529,
-    "address": "서울 구로구 우마길 1",
-    "placeUrl": "http://place.map.kakao.com/25757415",
-    "matched": true
-  },
-  "GS25구로거성점": {
-    "lat": 37.490003,
-    "lng": 126.85265,
-    "address": "서울 구로구 개봉로15길 60",
-    "placeUrl": "http://place.map.kakao.com/777948320",
-    "matched": true
-  },
-  "GS25가리봉역점": {
-    "lat": 37.480242,
-    "lng": 126.883847,
-    "address": "서울 금천구 벚꽃로 286",
-    "placeUrl": "http://place.map.kakao.com/12296582",
-    "matched": true
-  },
-  "GS25금천패션점": {
-    "lat": 37.47908,
-    "lng": 126.886178,
-    "address": "서울 금천구 디지털로9길 33",
-    "placeUrl": "http://place.map.kakao.com/12296629",
-    "matched": true
-  },
-  "GS25가산KM타워점": {
-    "lat": 37.476461,
-    "lng": 126.879843,
-    "address": "서울 금천구 가산디지털2로 95",
-    "placeUrl": "http://place.map.kakao.com/1517763544",
-    "matched": true
-  },
-  "GS25가산KS점": {
-    "lat": 37.48077,
-    "lng": 126.885108,
-    "address": "서울 금천구 벚꽃로36길 30",
-    "placeUrl": "http://place.map.kakao.com/704905774",
-    "matched": true
-  },
-  "GS25가산LG센터점": {
-    "lat": 37.482152,
-    "lng": 126.879705,
-    "address": "서울 금천구 가산디지털1로 189",
-    "placeUrl": "http://place.map.kakao.com/347655949",
-    "matched": true
-  },
-  "GS25가산SKV1점": {
-    "lat": 37.477874,
-    "lng": 126.883878,
-    "address": "서울 금천구 가산디지털1로 136",
-    "placeUrl": "http://place.map.kakao.com/835244185",
-    "matched": true
-  },
-  "GS25가산미소점": {
-    "lat": 37.476178,
-    "lng": 126.878228,
-    "address": "서울 금천구 서부샛길 528",
-    "placeUrl": "http://place.map.kakao.com/1132428588",
-    "matched": true
-  },
-  "GS25가산스타점": {
-    "lat": 37.481952,
-    "lng": 126.884912,
-    "address": "서울 금천구 디지털로9길 99",
-    "placeUrl": "http://place.map.kakao.com/12296728",
-    "matched": true
-  },
-  "GS25가산엘리시아점": {
-    "lat": 37.477969,
-    "lng": 126.886069,
-    "address": "서울 금천구 디지털로 173",
-    "placeUrl": "http://place.map.kakao.com/1089186763",
-    "matched": true
-  },
-  "GS25가산포스트6차점": {
-    "lat": 37.481442,
-    "lng": 126.883874,
-    "address": "서울 금천구 벚꽃로 298",
-    "placeUrl": "http://place.map.kakao.com/451432380",
-    "matched": true
-  },
-  "GS25뉴가산세진점": {
-    "lat": 37.479493,
-    "lng": 126.884635,
-    "address": "서울 금천구 벚꽃로 278",
-    "placeUrl": "http://place.map.kakao.com/635954652",
-    "matched": true
-  },
-  "GS25뉴금천갑을점": {
-    "lat": 37.479513,
-    "lng": 126.887512,
-    "address": "서울 금천구 디지털로9길 32",
-    "placeUrl": "http://place.map.kakao.com/970612886",
-    "matched": true
-  },
-  "GS25가산디폴리스점": {
-    "lat": 37.479688,
-    "lng": 126.877204,
-    "address": "서울 금천구 서부샛길 606",
-    "placeUrl": "http://place.map.kakao.com/19040312",
-    "matched": true
-  },
-  "GS25가산에이스점": {
-    "lat": 37.48308,
-    "lng": 126.877255,
-    "address": "서울 금천구 가산디지털2로 173",
-    "placeUrl": "http://place.map.kakao.com/1938866367",
-    "matched": true
-  },
-  "GS25고척사랑점": {
-    "lat": 37.503489,
-    "lng": 126.864218,
-    "address": "서울 구로구 경인로47다길 8",
-    "placeUrl": "http://place.map.kakao.com/25757015",
-    "matched": true
-  },
-  "GS25고척센츄리점": {
-    "lat": 37.503717,
-    "lng": 126.86216,
-    "address": "서울 구로구 중앙로12길 12",
-    "placeUrl": "http://place.map.kakao.com/12296739",
-    "matched": true
-  },
-  "GS25구로유앤아이점": {
-    "lat": 37.486044,
-    "lng": 126.876321,
-    "address": "서울 구로구 가마산로 87",
-    "placeUrl": "http://place.map.kakao.com/1287869318",
-    "matched": true
-  },
-  "GS25구로제일점": {
-    "lat": 37.492113,
-    "lng": 126.875883,
-    "address": "서울 구로구 구일로4길 33",
-    "placeUrl": "http://place.map.kakao.com/22839430",
-    "matched": true
-  },
-  "GS25구로허브점": {
-    "lat": 37.495558,
-    "lng": 126.872501,
-    "address": "서울 구로구 구일로10길 27",
-    "placeUrl": "http://place.map.kakao.com/12296637",
-    "matched": true
-  },
-  "GS25구일우성점": {
-    "lat": 37.489706,
-    "lng": 126.876519,
-    "address": "서울 구로구 구일로2길 60",
-    "placeUrl": "http://place.map.kakao.com/1322316761",
-    "matched": true
-  },
-  "GS25구로NC점": {
-    "lat": 37.499951,
-    "lng": 126.882869,
-    "address": "서울 구로구 구로중앙로 135-6",
-    "placeUrl": "http://place.map.kakao.com/1907475157",
-    "matched": true
-  },
-  "GS25더뉴벽산밸리점": {
-    "lat": 37.484213,
-    "lng": 126.878053,
-    "address": "서울 금천구 가산디지털2로 184",
-    "placeUrl": "http://place.map.kakao.com/1831619161",
-    "matched": true
-  },
-  "GS25고척점": {
-    "lat": 37.500147,
-    "lng": 126.867181,
-    "address": "서울 구로구 경인로47길 10",
-    "placeUrl": "http://place.map.kakao.com/12296593",
-    "matched": true
-  },
-  "GS25고척제일점": {
-    "lat": 37.504119,
-    "lng": 126.860848,
-    "address": "서울 구로구 경서로 83",
-    "placeUrl": "http://place.map.kakao.com/1621626001",
-    "matched": true
-  },
-  "GS25구로신화점": {
-    "lat": 37.499863,
-    "lng": 126.88783,
-    "address": "서울 구로구 구로중앙로28길 35-2",
-    "placeUrl": "http://place.map.kakao.com/785704231",
-    "matched": true
-  },
-  "GS25금천타운점": {
-    "lat": 37.482008,
-    "lng": 126.876233,
-    "address": "서울 금천구 가산디지털2로 169-31",
-    "placeUrl": "http://place.map.kakao.com/12296630",
-    "matched": true
-  },
-  "GS25가산하이엔드점": {
-    "lat": 37.485765,
-    "lng": 126.87861,
-    "address": "서울 금천구 가산디지털1로 233",
-    "placeUrl": "http://place.map.kakao.com/2082049876",
-    "matched": true
-  },
-  "GS25더뉴가산본점": {
-    "lat": 37.47818,
-    "lng": 126.895732,
-    "address": "서울 금천구 남부순환로 1304",
-    "placeUrl": "http://place.map.kakao.com/413003255",
-    "matched": true
-  },
-  "GS25구로아울렛점": {
-    "lat": 37.497457,
-    "lng": 126.862081,
-    "address": "서울 구로구 경인로43길 18",
-    "placeUrl": "http://place.map.kakao.com/26813761",
-    "matched": true
-  },
-  "GS25구로중앙로점": {
-    "lat": 37.500228,
-    "lng": 126.862973,
-    "address": "서울 구로구 중앙로3길 12",
-    "placeUrl": "http://place.map.kakao.com/2091376330",
-    "matched": true
-  },
-  "GS25구로W타워점": {
-    "lat": 37.504546,
-    "lng": 126.875238,
-    "address": "서울 구로구 경인로53길 90",
-    "placeUrl": "http://place.map.kakao.com/18834013",
-    "matched": true
-  },
-  "GS25구로중앙유통점": {
-    "lat": 37.502353,
-    "lng": 126.876615,
-    "address": "서울 구로구 경인로53길 22",
-    "placeUrl": "http://place.map.kakao.com/24857003",
-    "matched": true
-  },
-  "GS25구로벚꽃점": {
-    "lat": 37.492686,
-    "lng": 126.880328,
-    "address": "서울 구로구 벚꽃로70길 1",
-    "placeUrl": "https://map.kakao.com/link/map/GS25%EA%B5%AC%EB%A1%9C%EB%B2%9A%EA%BD%83%EC%A0%90,37.4926857128985,126.880328269953",
-    "matched": true
-  },
-  "GS25구로미래점": {
-    "lat": 37.509518,
-    "lng": 126.888104,
-    "address": "서울 구로구 경인로 661",
-    "placeUrl": "http://place.map.kakao.com/12296587",
-    "matched": true
-  },
-  "GS25구로미주점": {
-    "lat": 37.499289,
-    "lng": 126.890666,
-    "address": "서울 구로구 가마산로27길 56",
-    "placeUrl": "http://place.map.kakao.com/1619932853",
-    "matched": true
-  },
-  "GS25구로사랑점": {
-    "lat": 37.509054,
-    "lng": 126.886851,
-    "address": "서울 구로구 경인로 661",
-    "placeUrl": "http://place.map.kakao.com/12296683",
-    "matched": true
-  },
-  "GS25구로새싹점": {
-    "lat": 37.501975,
-    "lng": 126.887916,
-    "address": "서울 구로구 공원로7길 18",
-    "placeUrl": "http://place.map.kakao.com/2046294711",
-    "matched": true
-  },
-  "GS25구로영흥점": {
-    "lat": 37.50244,
-    "lng": 126.884328,
-    "address": "서울 구로구 새말로 30",
-    "placeUrl": "http://place.map.kakao.com/12296734",
-    "matched": true
-  },
-  "GS25구로이편한점": {
-    "lat": 37.506039,
-    "lng": 126.882604,
-    "address": "서울 구로구 신도림로 16",
-    "placeUrl": "http://place.map.kakao.com/21258176",
-    "matched": true
-  },
-  "GS25구로화원점": {
-    "lat": 37.497989,
-    "lng": 126.88235,
-    "address": "서울 구로구 구로동로 217",
-    "placeUrl": "http://place.map.kakao.com/16383759",
-    "matched": true
-  },
-  "GS25신구로자이점": {
-    "lat": 37.499269,
-    "lng": 126.88486,
-    "address": "서울 구로구 구로중앙로32길 14",
-    "placeUrl": "http://place.map.kakao.com/76248343",
-    "matched": true
-  },
-  "GS25신도림비즈점": {
-    "lat": 37.502187,
-    "lng": 126.891662,
-    "address": "서울 구로구 공원로6길 25",
-    "placeUrl": "http://place.map.kakao.com/19612817",
-    "matched": true
-  },
-  "GS25신도림콜카빌점": {
-    "lat": 37.513789,
-    "lng": 126.880759,
-    "address": "서울 구로구 신도림로19길 124",
-    "placeUrl": "http://place.map.kakao.com/1947059815",
-    "matched": true
-  },
-  "GS25테크노마트점": {
-    "lat": 37.507059,
-    "lng": 126.890261,
-    "address": "서울 구로구 새말로 97",
-    "placeUrl": "http://place.map.kakao.com/12296686",
-    "matched": true
-  },
-  "GS25대륭포스트타워8점": {
-    "lat": 37.481007,
-    "lng": 126.894423,
-    "address": "서울 구로구 디지털로26길 43",
-    "placeUrl": "http://place.map.kakao.com/1592519113",
-    "matched": true
-  },
-  "GS25대림우성점": {
-    "lat": 37.490158,
-    "lng": 126.893248,
-    "address": "서울 구로구 도림로22길 8",
-    "placeUrl": "http://place.map.kakao.com/1016650579",
-    "matched": true
-  },
-  "GS25구로메트로점": {
-    "lat": 37.480955,
-    "lng": 126.892771,
-    "address": "서울 구로구 디지털로 242",
-    "placeUrl": "http://place.map.kakao.com/17056361",
-    "matched": true
-  },
-  "GS25구로미소점": {
-    "lat": 37.495441,
-    "lng": 126.891389,
-    "address": "서울 구로구 가마산로26길 19",
-    "placeUrl": "http://place.map.kakao.com/407543983",
-    "matched": true
-  },
-  "GS25구로대림점": {
-    "lat": 37.492584,
-    "lng": 126.893724,
-    "address": "서울 구로구 구로중앙로8길 38",
-    "placeUrl": "http://place.map.kakao.com/1527024408",
-    "matched": true
-  },
-  "GS25구로디지탈점": {
-    "lat": 37.486317,
-    "lng": 126.896239,
-    "address": "서울특별시 구로구 디지털로33길 12",
-    "placeUrl": "https://map.kakao.com/link/map/GS25%EA%B5%AC%EB%A1%9C%EB%94%94%EC%A7%80%ED%83%88%EC%A0%90,37.48631658118528,126.89623942775518",
-    "matched": true
-  },
-  "GS25구로벤처점": {
-    "lat": 37.484372,
-    "lng": 126.894654,
-    "address": "서울 구로구 디지털로 285",
-    "placeUrl": "http://place.map.kakao.com/25757416",
-    "matched": true
-  },
-  "GS25구로빌란트점": {
-    "lat": 37.483539,
-    "lng": 126.89659,
-    "address": "서울 구로구 디지털로32길 30",
-    "placeUrl": "http://place.map.kakao.com/1403323515",
-    "matched": true
-  },
-  "GS25구로삼성점": {
-    "lat": 37.486246,
-    "lng": 126.89464,
-    "address": "서울 구로구 디지털로33길 27",
-    "placeUrl": "http://place.map.kakao.com/12296687",
-    "matched": true
-  },
-  "GS25구로싸이언점": {
-    "lat": 37.484078,
-    "lng": 126.899071,
-    "address": "서울 구로구 디지털로34길 55",
-    "placeUrl": "http://place.map.kakao.com/12296636",
-    "matched": true
-  },
-  "GS25구로이앤씨2차점": {
-    "lat": 37.486759,
-    "lng": 126.893044,
-    "address": "서울 구로구 디지털로33길 55",
-    "placeUrl": "http://place.map.kakao.com/1189698884",
-    "matched": true
-  },
-  "GS25구로지벨리몰점": {
-    "lat": 37.484769,
-    "lng": 126.896485,
-    "address": "서울특별시 구로구 디지털로 300",
-    "placeUrl": "https://map.kakao.com/link/map/GS25%EA%B5%AC%EB%A1%9C%EC%A7%80%EB%B2%A8%EB%A6%AC%EB%AA%B0%EC%A0%90,37.48476931514546,126.8964846608294",
-    "matched": true
-  },
-  "GS25구로진성점": {
-    "lat": 37.494915,
-    "lng": 126.893782,
-    "address": "서울 구로구 도림천로 336",
-    "placeUrl": "http://place.map.kakao.com/1478739375",
-    "matched": true
-  },
-  "GS25대륭포스트점": {
-    "lat": 37.486055,
-    "lng": 126.897021,
-    "address": "서울 구로구 디지털로 306",
-    "placeUrl": "http://place.map.kakao.com/12296639",
-    "matched": true
-  },
-  "GS25드림타워2점": {
-    "lat": 37.485232,
-    "lng": 126.892916,
-    "address": "서울 구로구 디지털로31길 41",
-    "placeUrl": "http://place.map.kakao.com/12296591",
-    "matched": true
-  }
-};
+    const DEFAULT_KAKAO_JS_KEY = "";
+    const PREBAKED_COORDS = {};
   </script>
 
   <!-- 상단 헤더 -->
   <header class="bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shrink-0 z-30 shadow-xs">
     <div class="flex items-center gap-2 min-w-0">
-      <div class="w-8 h-8 rounded-lg bg-[#0070C0] text-white font-extrabold flex items-center justify-center text-xs shrink-0">
-        GS25
+      <!-- 공식 2단 GS25 미니 로고 배지 -->
+      <div class="w-9 h-9 rounded-xl bg-white border border-slate-200 flex flex-col items-center justify-center shrink-0 shadow-2xs leading-none select-none">
+        <span class="text-[12px] font-black tracking-tighter text-[#006CE6]">GS</span>
+        <span class="text-[12px] font-black tracking-tighter text-[#00B8DE] -mt-0.5">25</span>
       </div>
       <div class="min-w-0">
         <div class="flex items-center gap-1.5">
           <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">파트별 점포 위치 지도</h1>
           <span class="text-[11px] font-bold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full border border-blue-200 shrink-0">108개점</span>
         </div>
-        <p id="headerStatus" class="text-[11px] text-slate-500 truncate">108개 전 점포 위치 확정 완료</p>
+        <p id="headerStatus" class="text-[11px] text-slate-500 truncate">편의점(CS2) 정밀 매핑 · 수동/주소 보정 지원</p>
       </div>
     </div>
 
@@ -862,12 +216,14 @@
   </header>
 
   <!-- 수동 위치 보정 모드 안내 배너 -->
-  <div id="calibModeBanner" class="bg-amber-500 text-white px-3 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2 z-30 shadow-md shrink-0 hidden">
+  <div id="calibModeBanner" class="hidden bg-amber-500 text-white px-3 py-2 text-xs font-bold flex flex-wrap items-center justify-between gap-2 z-30 shadow-md shrink-0">
     <div class="flex items-center gap-2">
-      <span>🎯 <strong id="calibTargetName" class="underline">GS25드림타워2점</strong> 위치 보정 모드: 지도 위 실제 위치를 직접 클릭하거나 우측에 주소를 검색하세요.</span>
+      <span>🎯 <strong id="calibTargetName" class="underline"></strong> 위치 보정 모드: 지도 위 실제 위치를 직접 클릭하거나 우측에 주소를 검색하세요.</span>
     </div>
     <div class="flex items-center gap-1.5 w-full sm:w-auto">
-      <input id="calibAddrInput" type="text" placeholder="도로명주소 또는 건물명 입력 (예: 새말로 102)" onkeydown="if(event.key==='Enter') searchCalibAddress()" class="flex-1 sm:w-56 px-2.5 py-1 rounded-lg text-slate-900 text-xs bg-white focus:outline-none">
+      <input id="calibAddrInput" type="text" placeholder="도로명주소 또는 건물명 입력 (예: 새말로 102)"
+        onkeydown="if(event.key==='Enter') searchCalibAddress()"
+        class="flex-1 sm:w-56 px-2.5 py-1 rounded-lg text-slate-900 text-xs bg-white focus:outline-none" />
       <button onclick="searchCalibAddress()" class="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold shrink-0">
         주소적용
       </button>
@@ -884,7 +240,7 @@
         🗺️ 카카오지도 보기
       </button>
       <button id="tabListBtn" onclick="switchMobileView('list')" class="py-1.5 rounded-lg text-xs font-bold text-slate-600 transition">
-        📋 점포 목록 (<span id="mobileCountBadge">15</span>)
+        📋 점포 목록 (<span id="mobileCountBadge">108</span>)
       </button>
     </div>
     <div id="mobilePartBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
@@ -897,9 +253,10 @@
     <aside id="sidebarPanel" class="hidden md:flex flex-col w-full md:w-[390px] bg-white border-r border-slate-200 shrink-0 z-20 h-full overflow-hidden">
       <div class="p-3 border-b border-slate-200 space-y-2.5 shrink-0">
         <div class="relative">
-          <input id="searchInput" type="text" placeholder="점포명·파트명·주소 검색 (예: 개봉가늠점, 김나경)" class="w-full pl-8 pr-7 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white">
+          <input id="searchInput" type="text" placeholder="점포명·파트명·주소 검색 (예: 개봉가늠점, 김나경)"
+            class="w-full pl-8 pr-7 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white" />
           <span class="absolute left-2.5 top-2.5 text-slate-400 text-xs">🔍</span>
-          <button id="clearSearchBtn" onclick="clearSearch()" class="absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 text-sm hidden">✕</button>
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 text-sm">✕</button>
         </div>
 
         <!-- PC 파트 필터 -->
@@ -908,9 +265,11 @@
         <!-- 정밀 매핑 현황 & 필터 -->
         <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80 space-y-1.5">
           <div class="flex items-center justify-between text-[11px]">
-            <span id="geocodeProgressText" class="font-bold text-blue-700">정확 매칭 108 / 108개</span>
+            <span id="geocodeProgressText" class="font-bold text-blue-700">위치 매핑 준비 중...</span>
             <div class="flex items-center gap-2">
-              <button onclick="toggleOnlyUnmatched()" id="unmatchedFilterBtn" class="text-[11px] font-bold text-amber-600 hover:underline">수동확인 필요(0)</button>
+              <button onclick="toggleOnlyUnmatched()" id="unmatchedFilterBtn" class="text-[11px] font-bold text-amber-600 hover:underline">
+                수동확인 필요(0)
+              </button>
               <button onclick="forceReGeocode()" class="text-[11px] text-slate-500 hover:text-slate-800 underline" title="캐시를 지우고 카카오맵에서 처음부터 다시 검색합니다">
                 🔄 재검색
               </button>
@@ -923,7 +282,7 @@
         </div>
 
         <div class="flex items-center justify-between text-[11px] text-slate-500">
-          <span>표시 점포 <strong id="filteredCount" class="text-slate-800">15</strong>개</span>
+          <span>표시 점포 <strong id="filteredCount" class="text-slate-800">108</strong>개</span>
           <button onclick="openKeyModal()" class="text-slate-400 hover:text-slate-700 underline">🔑 API 키 변경</button>
         </div>
       </div>
@@ -934,7 +293,7 @@
 
     <!-- 우측 지도 영역 -->
     <section id="mapPanel" class="flex-1 relative h-full w-full bg-slate-100">
-      <div id="kakaoMap" class="w-full h-full" style="position: relative; overflow: hidden; background: url(&quot;https://t1.kakaocdn.net/mapjsapi/images/2x/bg_tile.png&quot;);"></div>
+      <div id="kakaoMap" class="w-full h-full"></div>
 
       <!-- API 키 입력 모달 -->
       <div id="noKeyOverlay" class="hidden absolute inset-0 bg-slate-900/60 backdrop-blur-xs z-30 flex items-center justify-center p-4">
@@ -950,9 +309,10 @@
             <button onclick="document.getElementById('noKeyOverlay').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">✕</button>
           </div>
           <div class="space-y-2">
-            <input id="modalKeyInput" type="text" placeholder="예: 1a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6p" class="w-full px-3 py-2.5 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono">
+            <input id="modalKeyInput" type="text" placeholder="예: 1a2b3c4d5e6f7g8h9i0j1k2l3m4n5o6p"
+              class="w-full px-3 py-2.5 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono" />
             <p class="text-[11px] text-slate-500 leading-relaxed">
-              • [플랫폼] → [Web]에 현재 도메인(<code id="currentOriginText" class="bg-slate-100 px-1 rounded text-slate-700">https://wookikang.github.io</code>)이 등록되어 있어야 합니다.
+              • [플랫폼 키] → [JavaScript 키]의 도메인에 현재 주소(<code id="currentOriginText" class="bg-slate-100 px-1 rounded text-slate-700"></code>)가 등록되어 있어야 합니다.
             </p>
           </div>
           <button onclick="applyInputKey()" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition">
@@ -964,13 +324,16 @@
       <!-- 우상단 지도 컨트롤 -->
       <div class="absolute top-3 right-3 z-20 flex flex-col items-end gap-2">
         <div class="flex items-center gap-1.5">
-          <button onclick="toggleLabels()" id="labelToggleBtn" class="bg-white/95 backdrop-blur px-2.5 py-1.5 rounded-xl shadow-md border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+          <button onclick="toggleLabels()" id="labelToggleBtn"
+            class="bg-white/95 backdrop-blur px-2.5 py-1.5 rounded-xl shadow-md border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
             🏷️ 점포명 ON
           </button>
-          <button onclick="toggleMapType()" id="mapTypeBtn" class="bg-white/95 backdrop-blur px-2.5 py-1.5 rounded-xl shadow-md border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+          <button onclick="toggleMapType()" id="mapTypeBtn"
+            class="bg-white/95 backdrop-blur px-2.5 py-1.5 rounded-xl shadow-md border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
             🛰️ 스카이뷰
           </button>
-          <button onclick="fitAllMarkers()" class="bg-white/95 backdrop-blur px-2.5 py-1.5 rounded-xl shadow-md border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
+          <button onclick="fitAllMarkers()"
+            class="bg-white/95 backdrop-blur px-2.5 py-1.5 rounded-xl shadow-md border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition">
             ⛶ 전체보기
           </button>
         </div>
@@ -986,26 +349,29 @@
       </div>
 
       <!-- 하단 선택 점포 카드 -->
-      <div id="bottomSelectedCard" class="absolute bottom-4 left-3 right-3 md:left-auto md:right-4 md:w-84 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3.5 z-20 hidden">
+      <div id="bottomSelectedCard" class="hidden absolute bottom-4 left-3 right-3 md:left-auto md:right-4 md:w-84 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3.5 z-20">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 mb-1">
-              <span id="cardPartBadge" class="inline-flex items-center text-[11px] font-bold px-2 py-0.5 rounded-full text-white" style="background-color: rgb(168, 85, 247);">황세민 파트</span>
-              <span id="cardMatchBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">정확매칭</span>
+              <span id="cardPartBadge" class="inline-flex items-center text-[11px] font-bold px-2 py-0.5 rounded-full text-white"></span>
+              <span id="cardMatchBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded"></span>
             </div>
-            <h3 id="cardStoreName" class="text-sm font-extrabold text-slate-900">GS25드림타워2점</h3>
-            <p id="cardAddress" class="text-[11px] text-slate-500 mt-0.5 break-keep">서울 구로구 디지털로31길 41</p>
+            <h3 id="cardStoreName" class="text-sm font-extrabold text-slate-900"></h3>
+            <p id="cardAddress" class="text-[11px] text-slate-500 mt-0.5 break-keep"></p>
           </div>
           <button onclick="closeBottomCard()" class="text-slate-400 hover:text-slate-600 text-sm p-1">✕</button>
         </div>
         <div class="grid grid-cols-4 gap-1.5 mt-3">
-          <a id="cardKakaoLink" href="http://place.map.kakao.com/12296591" target="_blank" rel="noopener" class="col-span-2 py-2 rounded-xl bg-[#FEE500] hover:bg-[#f5dc00] text-[#191919] font-bold text-xs flex items-center justify-center gap-1 shadow-xs">
+          <a id="cardKakaoLink" href="#" target="_blank" rel="noopener"
+            class="col-span-2 py-2 rounded-xl bg-[#FEE500] hover:bg-[#f5dc00] text-[#191919] font-bold text-xs flex items-center justify-center gap-1 shadow-xs">
             <span>📍</span><span>카카오맵 열기</span>
           </a>
-          <button onclick="startCalibFromCard()" class="py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs">
+          <button onclick="startCalibFromCard()"
+            class="py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs">
             위치보정
           </button>
-          <button onclick="copySelectedStore()" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs">
+          <button onclick="copySelectedStore()"
+            class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs">
             복사
           </button>
         </div>
@@ -1013,8 +379,8 @@
     </section>
   </main>
 
-  <!-- 엑셀 주소 복사·붙여넣기 일괄 보정 모달 (파일 업로드 불필요) -->
-  <div id="bulkAddrModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+  <!-- 엑셀 주소 복사·붙여넣기 일괄 보정 모달 -->
+  <div id="bulkAddrModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl border border-slate-200 space-y-3.5 max-h-[90dvh] flex flex-col">
       <div class="flex items-center justify-between">
         <div>
@@ -1023,9 +389,9 @@
         </div>
         <button onclick="closeBulkAddrModal()" class="text-slate-400 hover:text-slate-600 text-lg">✕</button>
       </div>
-      <textarea id="bulkAddrTextarea" rows="8" placeholder="예시 (탭 또는 쉼표 구분):
-GS25개봉가늠점	서울 구로구 개봉로 123
-GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-slate-50 border border-slate-300 rounded-xl font-mono text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"></textarea>
+      <textarea id="bulkAddrTextarea" rows="8"
+        placeholder="예시 (탭 또는 쉼표 구분):&#10;GS25개봉가늠점	서울 구로구 개봉로 123&#10;GS25포스빌점	서울 구로구 새말로 102"
+        class="w-full p-3 text-xs bg-slate-50 border border-slate-300 rounded-xl font-mono text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"></textarea>
       <div class="text-[11px] text-slate-500 leading-relaxed">
         • 적용 완료 후 상단 <strong>[💾 확정코드 복사]</strong>를 눌러 GitHub <code>index.html</code>에 붙여넣으면 영구 반영됩니다.
       </div>
@@ -1060,7 +426,8 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
           <option value="황세민">황세민 파트 (15개 점포)</option>
         </select>
       </div>
-      <textarea id="shareTextArea" rows="9" readonly="" class="w-full p-3 text-xs bg-slate-50 border border-slate-200 rounded-xl font-mono text-slate-700 focus:outline-none resize-none"></textarea>
+      <textarea id="shareTextArea" rows="9" readonly
+        class="w-full p-3 text-xs bg-slate-50 border border-slate-200 rounded-xl font-mono text-slate-700 focus:outline-none resize-none"></textarea>
       <div class="flex gap-2">
         <button onclick="copyShareText()" class="flex-1 py-2.5 bg-[#FEE500] hover:bg-[#f5dc00] text-[#191919] font-extrabold text-xs rounded-xl shadow-xs">
           📋 카톡방 전달용 텍스트 복사
@@ -1073,10 +440,9 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
   </div>
 
   <!-- 토스트 알림 -->
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl z-50 whitespace-nowrap hidden">확정 좌표(108개)가 내장된 HTML 코드가 복사되었습니다! GitHub index.html에 붙여넣으세요.</div>
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl z-50 whitespace-nowrap"></div>
 
   <script>
-    // 기존 구버전 오차 캐시 즉시 제거
     localStorage.removeItem("gs25_kakao_coord_cache");
     const CACHE_STORAGE_KEY = "gs25_kakao_coord_cache_v3";
 
@@ -1203,7 +569,7 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
       {"파트명": "황세민", "점포명": "GS25드림타워2점"}
     ];
 
-    // 3. 동명이점·이표기 점포를 위한 내부 검색 보정 사전 (화면 표시는 원본 그대로 유지)
+    // 3. 동명이점·이표기 점포를 위한 내부 검색 보정 사전
     const SEARCH_ALIASES = {
       "GS25대륭포스트타워8점": ["GS25 대륭포스트타워8차점", "GS25 대륭포스트8차점"],
       "GS25구로디지탈점": ["GS25 구로디지털점", "GS25 구로디지탈점"],
@@ -1222,7 +588,6 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
       "GS25구로지타워몰점": ["GS25 구로지타워몰점", "GS25 지타워몰점"]
     };
 
-    // 공공 인허가 데이터로 확인된 동명이점·특수 표기 점포의 정확한 도로명주소
     const KNOWN_EXACT_ADDRESSES = {
       "GS25포스빌점": "서울 구로구 새말로 102",
       "GS25신도림점": "서울 구로구 공원로6가길 52",
@@ -1243,11 +608,11 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
       return {
         id: idx,
         part: item["파트명"],
-        name: item["점포명"], // 원본 글자 100% 보존
+        name: item["점포명"],
         lat: null,
         lng: null,
         address: "위치 정밀 검색 대기중...",
-        matched: false, // true: 카카오맵 편의점/도로명주소 확정, false: 수동확인 필요
+        matched: false,
         placeUrl: `https://map.kakao.com/link/search/${encodeURIComponent(spaced)}`,
         overlay: null
       };
@@ -1315,7 +680,7 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
       };
       script.onerror = () => {
         document.getElementById("noKeyOverlay").classList.remove("hidden");
-        showToast("카카오 SDK 로드 실패: API 키 또는 Web 도메인 등록을 확인하세요.");
+        showToast("카카오 SDK 로드 실패: API 키 또는 JavaScript SDK 도메인 등록을 확인하세요.");
       };
       document.head.appendChild(script);
     }
@@ -1328,7 +693,6 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
       });
       kakaoMap.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.BOTTOMRIGHT);
 
-      // 수동 위치 보정 모드일 때 지도 클릭 시 해당 좌표로 즉시 이동
       kakao.maps.event.addListener(kakaoMap, "click", (mouseEvent) => {
         if (!calibTargetStore) return;
         const latlng = mouseEvent.latLng;
@@ -1347,7 +711,6 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
       geocodeAllStores(false);
     }
 
-    // 검색 후보 키워드 생성 (표시 이름은 변경하지 않고 검색에만 사용)
     function buildCandidateQueries(rawName) {
       const candidates = [];
       const pushUnique = (q) => { if (q && !candidates.includes(q)) candidates.push(q); };
@@ -1360,7 +723,6 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
       pushUnique(`GS25 ${branch}`);
       pushUnique(rawName);
 
-      // 자주 발생하는 철자 차이 보정
       const normalized = branch
         .replace("디지탈", "디지털")
         .replace("지벨리", "지밸리")
@@ -1375,12 +737,10 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
       return candidates;
     }
 
-    // 단일 키워드 검색 (편의점 카테고리 CS2 고정 + Rate Limit 재시도)
     function keywordSearchCS2(ps, query, retry = 0) {
       return new Promise((resolve) => {
         ps.keywordSearch(query, (data, status) => {
           if (status === kakao.maps.services.Status.OK && data && data.length > 0) {
-            // GS25 편의점 중 구로구·금천구(또는 인접 권역) 최우선 선택
             const gsOnly = data.filter(d => (d.place_name || "").toUpperCase().includes("GS25"));
             const pool = gsOnly.length > 0 ? gsOnly : data;
 
@@ -1400,14 +760,13 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
             resolve(null);
           }
         }, {
-          category_group_code: "CS2", // 카카오맵 공식 '편의점' 업종만 검색
+          category_group_code: "CS2",
           location: new kakao.maps.LatLng(37.4915, 126.8735),
           radius: 12000
         });
       });
     }
 
-    // 도로명/지번 주소 지오코딩
     function addressToCoord(geocoder, address) {
       return new Promise((resolve) => {
         geocoder.addressSearch(address, (result, status) => {
@@ -1439,7 +798,6 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
       let done = 0;
       const total = stores.length;
 
-      // 1차: 이미 확정(캐시/사전저장)된 좌표 즉시 표시
       stores.forEach((st) => {
         const cached = coordCache[st.name];
         if (cached && cached.lat && cached.lng && cached.matched) {
@@ -1457,14 +815,12 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
       renderStoreList();
       if (done > 0) fitAllMarkers();
 
-      // 2차: 미확정 점포 정밀 다단계 검색
       for (const st of stores) {
         if (!ignoreCache && st.matched && st.lat && st.lng) continue;
 
         document.getElementById("geocodeProgressText").textContent = `정밀 위치 검색 중 (${done + 1} / ${total})...`;
         let found = null;
 
-        // (A) 검증된 도로명주소 사전이 있는 동명이점·특수 점포 우선 검색
         if (KNOWN_EXACT_ADDRESSES[st.name]) {
           const queries = buildCandidateQueries(st.name);
           const kwHit = await keywordSearchCS2(ps, queries[0]);
@@ -1491,12 +847,11 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
           await sleep(160);
         }
 
-        // (B) 다단계 편의점(CS2) 키워드 후보 검색
         if (!found) {
           const queries = buildCandidateQueries(st.name);
           for (const q of queries) {
             const hit = await keywordSearchCS2(ps, q);
-            await sleep(210); // 카카오 API 차단 방지 안전 간격
+            await sleep(210);
             if (hit) {
               found = {
                 lat: parseFloat(hit.y),
@@ -1524,7 +879,6 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
             matched: true
           };
         } else {
-          // 검색되지 않은 점포는 '수동확인' 상태로 표시하여 바로 구분 가능하게 처리
           const approx = getDistrictCenter(st.name);
           st.lat = approx.lat;
           st.lng = approx.lng;
@@ -1578,7 +932,6 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
       geocodeAllStores(true);
     }
 
-    // 개별 점포 수동 보정 모드
     function startCalibMode(storeId) {
       const st = stores.find(s => s.id === storeId);
       if (!st) return;
@@ -1617,7 +970,6 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
         return;
       }
 
-      // 주소 검색 결과가 없으면 일반 장소 키워드로 재시도
       const ps = new kakao.maps.services.Places();
       ps.keywordSearch(query, (data, status) => {
         if (status === kakao.maps.services.Status.OK && data.length > 0) {
@@ -1654,7 +1006,6 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
       showToast(`'${st.name}' 위치 보정 완료! (영구 반영하려면 상단 [확정코드 복사] 클릭)`);
     }
 
-    // 엑셀 [점포명 + 주소] 붙여넣기 일괄 보정
     function openBulkAddrModal() {
       document.getElementById("bulkAddrModal").classList.remove("hidden");
     }
@@ -1678,7 +1029,6 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
       let updated = 0;
 
       for (const line of lines) {
-        // 탭, 쉼표, 파이프 구분 자동 파싱
         let parts = line.split(/\t|\||,/);
         if (parts.length < 2) {
           const m = line.match(/^(GS25\S+)\s+(.+)$/);
@@ -1719,7 +1069,6 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
       showToast(`총 ${updated}개 점포가 입력한 주소로 정확히 보정되었습니다!`);
     }
 
-    // GitHub에 바로 덮어쓸 수 있도록 확정 좌표 + API 키가 구워진 클린 HTML 코드 복사
     function copyBakedHtmlCode() {
       const bakedCoords = {};
       stores.forEach(st => {
@@ -2072,6 +1421,5 @@ GS25포스빌점	서울 구로구 새말로 102" class="w-full p-3 text-xs bg-sl
       window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2800);
     }
   </script>
-
-
-</body></html>
+</body>
+</html>
